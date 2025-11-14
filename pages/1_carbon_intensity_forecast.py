@@ -97,8 +97,43 @@ fig = px.line(
     title="Regional Carbon Intensity Forecast",
 )
 
+fig.add_hline(
+    y=29,
+    line_width=2,
+    line_dash="dot",
+    line_color="#54A24B",
+    annotation_text="Very Low",
+    annotation_position="bottom right",
+)
+fig.add_hline(
+    y=99,
+    line_width=2,
+    line_dash="dot",
+    line_color="#EECA3B",
+    annotation_text="Low",
+    annotation_position="bottom right",
+)
+fig.add_hline(
+    y=179,
+    line_width=3,
+    line_dash="dot",
+    line_color="#F58518",
+    annotation_text="Moderate",
+    annotation_position="bottom right",
+)
+fig.add_hline(
+    y=250,
+    line_width=3,
+    line_dash="dot",
+    line_color="#E45756",
+    annotation_text="High",
+    annotation_position="bottom right",
+)
+
 st.plotly_chart(fig, width="stretch")
-st.text("Source: National Grid ESO Carbon Intensity API")
+st.text(
+    "Source: National Grid ESO Carbon Intensity API. Thresholds are for 2025 based on the NESO CI National Methodology v2"
+)
 
 selected_postcode = st.selectbox(
     "Display grid mix for:",
@@ -121,5 +156,6 @@ fig = px.area(
     labels={"from": "Date", "perc": "Percentage (%)", "fuel": "Fuel Type"},
     title=f"Regional Grid Mix Forecast for {selected_postcode}",
 )
+
 st.plotly_chart(fig, width="stretch")
 st.text("Source: National Grid ESO Carbon Intensity API")
