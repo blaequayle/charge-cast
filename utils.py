@@ -7,6 +7,8 @@ import streamlit as st
 
 def convert_regional_intensity_to_df(data: dict) -> pd.DataFrame:
     """Convert regional carbon intensity JSON data to a pandas DataFrame."""
+    region = data["data"]["shortname"]
+    postcode = data["data"]["postcode"]
     df = pd.json_normalize(data["data"]["data"], sep="_")
     # Expand the generationmix column into rows
     df_exploded = df.explode("generationmix").reset_index(drop=True)
@@ -21,6 +23,7 @@ def convert_regional_intensity_to_df(data: dict) -> pd.DataFrame:
     df_normalised[["from", "to"]] = df_normalised[["from", "to"]].apply(
         pd.to_datetime, format="ISO8601", errors="coerce"
     )
+    df_normalised["region"], df_normalised["postcode"] = region, postcode
     return df_normalised
 
 
@@ -30,7 +33,7 @@ def convert_regional_intensity_to_df(data: dict) -> pd.DataFrame:
 def calculate_intensity_summary_statistics(
     df: pd.DataFrame,
 ) -> tuple[float, float, float, float]:
-    """Calculate mean, max, min, and current intensity from the intensity dataframe."""
+    """Calculate mean, max, min, and current intensity from the intensity dataframe for a single postcode."""
     mean_intensity = df["intensity_forecast"].mean()
     max_intensity = df["intensity_forecast"].max()
     min_intensity = df["intensity_forecast"].min()

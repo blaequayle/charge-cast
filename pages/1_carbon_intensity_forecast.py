@@ -2,8 +2,10 @@ import sys
 import os
 from datetime import datetime, timedelta
 
+import pandas as pd
 import streamlit as st
 import plotly.express as px
+import plotly.graph_objects as go
 
 # Get absolute path of project root (one folder above `pages/`)
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -22,27 +24,43 @@ st.set_page_config(layout="wide")
 
 from_date = TODAY.strftime("%Y-%m-%dT%H:%MZ")
 to_date = (TODAY + timedelta(days=2)).strftime("%Y-%m-%dT%H:%MZ")
-postcode = st.text_input("Enter the first part of your postcode", "")
+postcode = st.text_input(
+    "Enter the first part of postcodes (separate by commas for multiple)", ""
+)
 
-if not postcode:
+if postcode:
+    postcodes = [p.strip() for p in postcode.split(",")]
+else:
     st.info("Please enter a postcode to continue")
     st.stop()
 
-try:
-    response = fetch_regional_intensity(
-        from_date=from_date, to_date=to_date, postcode=postcode
+#### need to do this for each region
+df_intensity_all_regions = pd.DataFrame()
+for postcode in postcodes:
+    try:
+        response = fetch_regional_intensity(
+            from_date=from_date, to_date=to_date, postcode=postcode
+        )
+    except Exception as e:
+        st.error(f"Error fetching data from API: {e}")
+        st.stop()
+
+    df = convert_regional_intensity_to_df(response)
+
+    df_intensity_all_regions = pd.concat(
+        [df_intensity_all_regions, df], ignore_index=True
     )
-except Exception as e:
-    st.error(f"Error fetching data from API: {e}")
-    st.stop()
 
-df_regional = convert_regional_intensity_to_df(response)
-df_regional_intensity = df_regional[
-    ["from", "to", "intensity_forecast"]
-].drop_duplicates()
-
+#### need to calculate summary stats for single region
+selected_postcode = st.selectbox(
+    "Display intensity statistics for:",
+    tuple(postcodes),
+)
+df_intensity_single_region = df_intensity_all_regions[
+    df_intensity_all_regions["postcode"] == selected_postcode
+]
 current_intensity, mean_intensity, max_intensity, min_intensity = (
-    calculate_intensity_summary_statistics(df_regional_intensity)
+    calculate_intensity_summary_statistics(df_intensity_single_region)
 )
 
 col1, col2, col3, col4 = st.columns(4)
@@ -57,32 +75,51 @@ with col4:
     tile("48-Hour Forecast Min", f"{min_intensity:.0f} gCO2e/kWh")
 
 
-df_regional_grid_mix = (
-    df_regional[["from", "to", "fuel", "perc"]]
-    .sort_values(by=["from", "fuel"])
-    .reset_index(drop=True)
+st.subheader("2 day look ahead for your location(s)")
+
+selected_postcode = st.multiselect(
+    "Display forecasted intensity for:",
+    postcodes,
 )
-
-st.subheader(f"2 day look ahead for your location(s): {postcode}")
-
 fig = px.line(
-    df_regional_intensity,
+    df_intensity_all_regions[
+        df_intensity_all_regions["postcode"].isin(selected_postcode)
+    ],
     x="from",
     y="intensity_forecast",
-    labels={"from": "Date", "intensity_forecast": "gCO2e/kWh"},
+    line_group="postcode",
+    color="postcode",
+    labels={
+        "from": "Date",
+        "intensity_forecast": "gCO2e/kWh",
+        "postcode": "Postcode",
+    },
     title="Regional Carbon Intensity Forecast",
 )
 
 st.plotly_chart(fig, width="stretch")
 st.text("Source: National Grid ESO Carbon Intensity API")
 
+selected_postcode = st.selectbox(
+    "Display grid mix for:",
+    tuple(postcodes),
+)
+df_intensity_single_region = df_intensity_all_regions[
+    df_intensity_all_regions["postcode"] == selected_postcode
+]
+df_single_region_grid_mix = (
+    df_intensity_single_region[["from", "to", "fuel", "perc"]]
+    .sort_values(by=["from", "fuel"])
+    .reset_index(drop=True)
+)
+
 fig = px.area(
-    df_regional_grid_mix,
+    df_single_region_grid_mix,
     x="from",
     y="perc",
     color="fuel",
     labels={"from": "Date", "perc": "Percentage (%)", "fuel": "Fuel Type"},
-    title="Regional Grid Mix Forecast",
+    title=f"Regional Grid Mix Forecast for {selected_postcode}",
 )
 st.plotly_chart(fig, width="stretch")
 st.text("Source: National Grid ESO Carbon Intensity API")
