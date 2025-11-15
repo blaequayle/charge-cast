@@ -32,7 +32,7 @@ else:
 vehicle_range = st.number_input(
     min_value=0,
     max_value=200,
-    label="What is the average range of your EVs in kms?",
+    label="What is the average range of your EVs in kilometres?",
     value=150,
 )
 
