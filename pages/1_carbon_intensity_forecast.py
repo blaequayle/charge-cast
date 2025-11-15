@@ -5,7 +5,6 @@ from datetime import datetime, timedelta
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-import plotly.graph_objects as go
 
 # Get absolute path of project root (one folder above `pages/`)
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
