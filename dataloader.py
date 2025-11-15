@@ -17,3 +17,27 @@ def fetch_regional_intensity(
     # Use requests' built-in exception for non-2xx responses so callers can handle HTTPError specifically
     response.raise_for_status()
     return response.json()
+
+
+def fetch_region(postcode: str) -> str:
+    """Fetch DNO region from the API for a given postcode."""
+    url = f"{API_BASE}/regional/postcode/{postcode}"
+    headers = {"Accept": "application/json"}
+    response = requests.get(url, headers=headers, timeout=5)
+    # Use requests' built-in exception for non-2xx responses so callers can handle HTTPError specifically
+    response.raise_for_status()
+    return response.json()["data"][0]["shortname"]
+
+
+def fetch_lat_long_from_postcode(postcode: str) -> tuple[float, float]:
+    """Fetch DNO region from the API for a given postcode."""
+    postcode = postcode.replace(" ", "")
+    url = f"https://api.postcodes.io/postcodes/{postcode}"
+    headers = {"Accept": "application/json"}
+    response = requests.get(url, headers=headers, timeout=5)
+    # Use requests' built-in exception for non-2xx responses so callers can handle HTTPError specifically
+    response.raise_for_status()
+    return (
+        response.json()["result"]["latitude"],
+        response.json()["result"]["longitude"],
+    )

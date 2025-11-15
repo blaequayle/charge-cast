@@ -27,6 +27,18 @@ def convert_regional_intensity_to_df(data: dict) -> pd.DataFrame:
     return df_normalised
 
 
+def truncate_postcode(postcode: str) -> str:
+    """Truncate a full postcode to its outward code."""
+    if " " in postcode:
+        return postcode.split(" ")[0]
+    if len(postcode) == 5:
+        return postcode[:2]
+    elif len(postcode) == 6:
+        return postcode[:3]
+    else:
+        return postcode[:4]
+
+
 #### data analysis functions ####
 
 
