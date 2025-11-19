@@ -22,13 +22,13 @@ st.set_page_config(layout="wide")
 query_params = st.query_params
 postcodes_str = query_params.get("postcodes", "")
 
-postcode = st.text_input(
-    "What's the postcode of your fleet management site(s)?",
-    help="Enter your full postcode (separate by commas for multiple)",
-)
+# postcode = st.text_input(
+#     "What's the postcode of your fleet management site(s)?",
+#     help="Enter your full postcode (separate by commas for multiple)",
+# )
 
-if postcode:
-    postcodes = [unquote_plus(p) for p in postcode.split(",")]
+if postcodes_str:
+    postcodes = [unquote_plus(p) for p in postcodes_str.split(",")]
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
