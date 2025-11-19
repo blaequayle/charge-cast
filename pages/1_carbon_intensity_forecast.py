@@ -10,36 +10,30 @@ import plotly.express as px
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
-from dataloader import fetch_regional_intensity
+from dataloader import fetch_forecasted_48hr_regional_intensity
 from utils import (
     convert_regional_intensity_to_df,
     calculate_intensity_summary_statistics,
     tile,
 )
 
-TODAY = datetime.today()
+# Read query parameters from URL
+query_params = st.query_params
+# Extract the data passed from our React app
+postcodes_str = query_params.get("postcodes", "")
 
 st.set_page_config(layout="wide")
 
-from_date = TODAY.strftime("%Y-%m-%dT%H:%MZ")
-to_date = (TODAY + timedelta(days=2)).strftime("%Y-%m-%dT%H:%MZ")
-postcode = st.text_input(
-    "Enter the first part of postcodes (separate by commas for multiple)", ""
-)
-
-if postcode:
-    postcodes = [p.strip() for p in postcode.split(",")]
+if postcodes_str:
+    postcodes = [p.strip() for p in postcodes_str.split(",")]
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
 
-#### need to do this for each region
 df_intensity_all_regions = pd.DataFrame()
 for postcode in postcodes:
     try:
-        response = fetch_regional_intensity(
-            from_date=from_date, to_date=to_date, postcode=postcode
-        )
+        response = fetch_forecasted_48hr_regional_intensity(postcode=postcode)
     except Exception as e:
         st.error(f"Error fetching data from API: {e}")
         st.stop()
