@@ -1,6 +1,7 @@
 import sys
 import os
 import json
+from urllib.parse import unquote_plus
 
 import pandas as pd
 import streamlit as st
@@ -18,13 +19,16 @@ from utils import truncate_postcode
 
 st.set_page_config(layout="wide")
 
+query_params = st.query_params
+postcodes_str = query_params.get("postcodes", "")
+
 postcode = st.text_input(
     "What's the postcode of your fleet management site(s)?",
     help="Enter your full postcode (separate by commas for multiple)",
 )
 
 if postcode:
-    postcodes = [p.strip() for p in postcode.split(",")]
+    postcodes = [unquote_plus(p) for p in postcode.split(",")]
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
