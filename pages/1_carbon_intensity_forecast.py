@@ -1,6 +1,5 @@
 import sys
 import os
-from datetime import datetime, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -11,19 +10,20 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
 from dataloader import fetch_forecasted_48hr_regional_intensity
+
 from utils import (
     convert_regional_intensity_to_df,
     calculate_intensity_summary_statistics,
     tile,
 )
 
-# Read query parameters from URL
-query_params = st.query_params
-# Extract the data passed from our React app
-postcodes_str = query_params.get("postcodes", "")
+# # Read query parameters from URL
+# query_params = st.query_params
+# # Extract the data passed from our React app
+# postcodes_str = query_params.get("postcodes", "")
 
 st.set_page_config(layout="wide")
-
+postcodes_str = "SW19, RH6"
 if postcodes_str:
     postcodes = [p.strip() for p in postcodes_str.split(",")]
 else:
