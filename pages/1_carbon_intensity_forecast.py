@@ -1,5 +1,6 @@
 import sys
 import os
+from urllib.parse import unquote_plus
 
 import pandas as pd
 import streamlit as st
@@ -29,15 +30,14 @@ from utils import (
     tile,
 )
 
-# Read query parameters from URL
-query_params = st.query_params
-# Extract the data passed from our React app
-postcodes_str = query_params.get("postcodes", "")
-
 st.set_page_config(layout="wide")
 
+# Extract the data passed from our React app
+query_params = st.query_params
+postcodes_str = query_params.get("postcodes", "")
+
 if postcodes_str:
-    postcodes = [p.strip() for p in postcodes_str.split(",")]
+    postcodes = [unquote_plus(p) for p in postcodes_str.split(",")]
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
