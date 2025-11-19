@@ -1,6 +1,5 @@
 import sys
 import os
-from datetime import datetime, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -10,7 +9,20 @@ import plotly.express as px
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
-from dataloader import fetch_forecasted_48hr_regional_intensity
+try:
+    from dataloader import fetch_forecasted_48hr_regional_intensity
+except ImportError:
+    try:
+        # adjust to your package name if you packaged the app (no hyphens)
+        from charge_cast.dataloader import (
+            fetch_forecasted_48hr_regional_intensity,
+        )
+    except Exception as e:
+        raise ImportError(
+            "Cannot import fetch_forecasted_48hr_regional_intensity. "
+            "Check dataloader.py for the function name and deployed module path."
+        ) from e
+
 from utils import (
     convert_regional_intensity_to_df,
     calculate_intensity_summary_statistics,
