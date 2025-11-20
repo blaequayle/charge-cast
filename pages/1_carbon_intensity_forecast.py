@@ -1,10 +1,10 @@
-import sys
 import os
+import sys
 from urllib.parse import unquote_plus
 
 import pandas as pd
-import streamlit as st
 import plotly.express as px
+import streamlit as st
 
 # Get absolute path of project root (one folder above `pages/`)
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -12,6 +12,7 @@ sys.path.append(ROOT_DIR)
 
 # try:
 from dataloader import fetch_forecasted_48hr_regional_intensity
+
 # except ImportError:
 #     try:
 #         # adjust to your package name if you packaged the app (no hyphens)
@@ -23,10 +24,9 @@ from dataloader import fetch_forecasted_48hr_regional_intensity
 #             "Cannot import fetch_forecasted_48hr_regional_intensity. "
 #             "Check dataloader.py for the function name and deployed module path."
 #         ) from e
-
 from utils import (
-    convert_regional_intensity_to_df,
     calculate_intensity_summary_statistics,
+    convert_regional_intensity_to_df,
     tile,
 )
 
@@ -138,7 +138,8 @@ fig.add_hline(
 
 st.plotly_chart(fig, width="stretch")
 st.text(
-    "Source: National Grid ESO Carbon Intensity API. Thresholds are for 2025 based on the NESO CI National Methodology v2"
+    "Source: National Grid ESO Carbon Intensity API. \
+    Thresholds are for 2025 based on the NESO CI National Methodology v2"
 )
 
 selected_postcode = st.selectbox(

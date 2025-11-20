@@ -1,7 +1,6 @@
-import requests
 import pandas as pd
+import requests
 import streamlit as st
-
 
 API_BASE = "https://chargecast-backend.onrender.com/api/v1/carbon/regional"
 

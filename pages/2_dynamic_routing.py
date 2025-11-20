@@ -1,21 +1,19 @@
-import sys
-import os
 import json
+import os
+import sys
 from urllib.parse import unquote_plus
 
+import folium
 import pandas as pd
 import streamlit as st
-import folium
 from streamlit_folium import st_folium
-
 
 # Get absolute path of project root (one folder above `pages/`)
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
-from dataloader import fetch_region, fetch_lat_long_from_postcode
+from dataloader import fetch_lat_long_from_postcode, fetch_region
 from utils import truncate_postcode
-
 
 st.set_page_config(layout="wide")
 
@@ -81,9 +79,7 @@ for postcode, region in postcode_region_mapping.items():
             location=[latitude, longitude],
             popup=f"Postcode: {row.get('postal_code', 'Unknown')}",
             tooltip="Click for location details",
-            icon=folium.Icon(
-                icon="charging-station", color="green", prefix="fa"
-            ),
+            icon=folium.Icon(icon="charging-station", color="green", prefix="fa"),
         ).add_to(m)
     st_folium(m, width=700, height=500)
     st.text(
