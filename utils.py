@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -38,37 +39,12 @@ def truncate_postcode(postcode: str) -> str:
         return postcode[:4]
 
 
-#### data analysis functions ####
-
-
-def calculate_intensity_summary_statistics(
-    df: pd.DataFrame,
-) -> tuple[float, float, float, float]:
-    """Calculate mean, max, min, and current intensity from the intensity dataframe for a single postcode."""
-    mean_intensity = df["intensity_forecast"].mean()
-    max_intensity = df["intensity_forecast"].max()
-    min_intensity = df["intensity_forecast"].min()
-    current_intensity = df["intensity_forecast"].iloc[0]
-    return current_intensity, mean_intensity, max_intensity, min_intensity
-
-
-#### UI components ####
-
-
-def tile(label, value, bottom_space=20):
-    st.container().markdown(
-        f"""
-        <div style="
-            background: white;
-            padding: 1.5rem;
-            border-radius: 12px;
-            box-shadow: 0px 3px 8px rgba(0,0,0,0.12);
-            text-align: center;
-            margin-bottom: {bottom_space}px;
-        ">
-            <p style="margin:0; color:#555;">{label}</p>
-            <h2 style="margin:0; font-size:2rem;">{value}</h2>
-        </div>
-    """,
-        unsafe_allow_html=True,
-    )
+def haversine(lat1, lon1, lat2, lon2):
+    """ "Returns distance between a pair of lat, longs in km"""
+    R = 6371  # Earth radius in km
+    lat1, lon1, lat2, lon2 = map(np.radians, [lat1, lon1, lat2, lon2])
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
+    c = 2 * np.arcsin(np.sqrt(a))
+    return R * c
