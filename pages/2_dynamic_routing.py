@@ -22,12 +22,11 @@ from utils import truncate_postcode, haversine, convert_regional_intensity_to_df
 st.set_page_config(layout="wide")
 
 # Extract the data passed from our React app
-# query_params = st.query_params
-# postcodes_str = query_params.get("postcodes", "")
-postcodes_str = "B33+8TH, SW19+8BU"
+query_params = st.query_params
+postcodes_str = query_params.get("postcodes", "")
+
 if postcodes_str:
     postcodes = [unquote_plus(p.strip()) for p in postcodes_str.split(",")]
-    print(postcodes)
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
