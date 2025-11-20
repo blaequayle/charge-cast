@@ -41,6 +41,7 @@ vehicle_range = st.number_input(
 st.title("Routing Map")
 
 postcode_region_mapping = {}
+st.text(f"Postcodes received: {postcodes}")
 for postcode in postcodes:
     try:
         # we need the full postcode for geocode but the NESO API requires partial
