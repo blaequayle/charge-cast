@@ -1,32 +1,32 @@
-import sys
 import os
+import sys
 from urllib.parse import unquote_plus
 
 import pandas as pd
-import streamlit as st
 import plotly.express as px
+import streamlit as st
 
 # Get absolute path of project root (one folder above `pages/`)
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
-try:
-    from dataloader import fetch_forecasted_48hr_regional_intensity
-except ImportError:
-    try:
-        # adjust to your package name if you packaged the app (no hyphens)
-        from charge_cast.dataloader import (
-            fetch_forecasted_48hr_regional_intensity,
-        )
-    except Exception as e:
-        raise ImportError(
-            "Cannot import fetch_forecasted_48hr_regional_intensity. "
-            "Check dataloader.py for the function name and deployed module path."
-        ) from e
+# try:
+from dataloader import fetch_forecasted_48hr_regional_intensity
 
+# except ImportError:
+#     try:
+#         # adjust to your package name if you packaged the app (no hyphens)
+#         from charge_cast.dataloader import (
+#             fetch_forecasted_48hr_regional_intensity,
+#         )
+#     except Exception as e:
+#         raise ImportError(
+#             "Cannot import fetch_forecasted_48hr_regional_intensity. "
+#             "Check dataloader.py for the function name and deployed module path."
+#         ) from e
 from utils import (
-    convert_regional_intensity_to_df,
     calculate_intensity_summary_statistics,
+    convert_regional_intensity_to_df,
     tile,
 )
 
@@ -38,12 +38,13 @@ postcodes_str = query_params.get("postcodes", "")
 
 if postcodes_str:
     postcodes = [unquote_plus(p) for p in postcodes_str.split(",")]
+    postcodes_trunc = [p.split(" ")[0] for p in postcodes]
 else:
     st.info("Please enter a postcode to continue")
     st.stop()
 
 df_intensity_all_regions = pd.DataFrame()
-for postcode in postcodes:
+for postcode in postcodes_trunc:
     try:
         response = fetch_forecasted_48hr_regional_intensity(postcode=postcode)
     except Exception as e:
@@ -59,7 +60,7 @@ for postcode in postcodes:
 #### need to calculate summary stats for single region
 selected_postcode = st.selectbox(
     "Display intensity statistics for:",
-    tuple(postcodes),
+    tuple(postcodes_trunc),
 )
 df_intensity_single_region = df_intensity_all_regions[
     df_intensity_all_regions["postcode"] == selected_postcode
@@ -84,7 +85,7 @@ st.subheader("2 day look ahead for your location(s)")
 
 selected_postcode = st.multiselect(
     "Display forecasted intensity for:",
-    postcodes,
+    postcodes_trunc,
 )
 fig = px.line(
     df_intensity_all_regions[
@@ -137,12 +138,13 @@ fig.add_hline(
 
 st.plotly_chart(fig, width="stretch")
 st.text(
-    "Source: National Grid ESO Carbon Intensity API. Thresholds are for 2025 based on the NESO CI National Methodology v2"
+    "Source: National Grid ESO Carbon Intensity API. \
+    Thresholds are for 2025 based on the NESO CI National Methodology v2"
 )
 
 selected_postcode = st.selectbox(
     "Display grid mix for:",
-    tuple(postcodes),
+    tuple(postcodes_trunc),
 )
 df_intensity_single_region = df_intensity_all_regions[
     df_intensity_all_regions["postcode"] == selected_postcode
