@@ -148,5 +148,5 @@ for postcode, region in postcode_region_mapping.items():
                     "distance_km": "Distance (km from depot)",
                 }
             )
-            .set_index("Postcode")
+            .reset_index()
         )
