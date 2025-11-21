@@ -24,6 +24,7 @@ st.set_page_config(layout="wide")
 # Extract the data passed from our React app
 query_params = st.query_params
 postcodes_str = query_params.get("postcodes", "")
+postcodes_str = "SW19+8BU,B33+8TH"
 
 if postcodes_str:
     postcodes = [unquote_plus(p.strip()) for p in postcodes_str.split(",")]
@@ -57,96 +58,100 @@ for postcode in postcodes:
         "data/charger_locations/ev_charger_locations_compiled.csv"
     )
 
-for postcode, region in postcode_region_mapping.items():
-    col1, col2 = st.columns(2)
-    with col1:
-        st.subheader(f"Depot: {postcode}, DNO: {region}")
-        depot_lat, depot_long = fetch_lat_long_from_postcode(postcode)
-        map_centre = [depot_lat, depot_long]
-        ev_locations["distance_km"] = haversine(
-            ev_locations["latitude"], ev_locations["longitude"], depot_lat, depot_long
-        )
-        # filter dataframe down to help with rendering
-        within_range = ev_locations[ev_locations["distance_km"] < vehicle_range]
-        # set map centre
-        m = folium.Map(location=map_centre, zoom_start=8)
+selected_postcode = st.selectbox(
+    "Select which postcode you would like to view:",
+    tuple(postcode_region_mapping.keys()),
+)
+
+col1, col2 = st.columns(2)
+with col1:
+    st.subheader(
+        f"Depot: {selected_postcode}, DNO: {postcode_region_mapping[selected_postcode]}"
+    )
+    depot_lat, depot_long = fetch_lat_long_from_postcode(selected_postcode)
+    map_centre = [depot_lat, depot_long]
+    ev_locations["distance_km"] = haversine(
+        ev_locations["latitude"], ev_locations["longitude"], depot_lat, depot_long
+    )
+    # filter dataframe down to help with rendering
+    within_range = ev_locations[ev_locations["distance_km"] < vehicle_range]
+    # set map centre
+    m = folium.Map(location=map_centre, zoom_start=8)
+    folium.Marker(
+        location=[depot_lat, depot_long],
+        icon=folium.Icon(icon="warehouse", color="blue", prefix="fa"),
+    ).add_to(m)
+    # add location of depot
+    folium.Circle(
+        location=[depot_lat, depot_long],
+        radius=vehicle_range * 1000 * 0.8,  # meters
+        color="blue",
+        fill=True,
+        fill_opacity=0.3,
+    ).add_to(m)
+    # add each charger to the map
+    for _, row in within_range.iterrows():
+        latitude, longitude = row["latitude"], row["longitude"]
         folium.Marker(
-            location=[depot_lat, depot_long],
-            icon=folium.Icon(icon="warehouse", color="blue", prefix="fa"),
+            location=[latitude, longitude],
+            popup=f"Location: {row['location']}, Operator: {row['operator_name']}",
+            tooltip="Click for location & operator details",
+            icon=folium.Icon(icon="charging-station", color="green", prefix="fa"),
         ).add_to(m)
-        # add location of depot
-        folium.Circle(
-            location=[depot_lat, depot_long],
-            radius=vehicle_range * 1000 * 0.8,  # meters
-            color="blue",
-            fill=True,
-            fill_opacity=0.3,
-        ).add_to(m)
-        # add each charger to the map
-        for _, row in within_range.iterrows():
-            latitude, longitude = row["latitude"], row["longitude"]
-            folium.Marker(
-                location=[latitude, longitude],
-                popup=f"Location: {row['location']}, Operator: {row['operator_name']}",
-                tooltip="Click for location & operator details",
-                icon=folium.Icon(icon="charging-station", color="green", prefix="fa"),
-            ).add_to(m)
-        st_folium(m, width=700, height=500)
-        st.text(
-            "Radius represents 80% of stated vehicle range to adjust for real-world conditions."
-        )
+    st_folium(m, width=700, height=500)
+    st.text(
+        "Radius represents 80% of stated vehicle range to adjust for real-world conditions."
+    )
 
-    with col2:
-        # determine lowest intensity charging locations for next 24 hour period
-        nearest = ev_locations.nsmallest(100, "distance_km")
-        regional_mean_intensity_cache = {}
-        postcode_region_mapping = {}
-        for i, row in nearest.iterrows():
-            if row["postcode"]:
-                postcode_trunc = row["postcode"].strip().split(" ")[0].strip()
-                region = fetch_region(postcode=partial_postcode)
-                postcode_region_mapping[row["postcode"]] = region
-                if region not in regional_mean_intensity_cache:
-                    response = fetch_forecasted_48hr_regional_intensity(
-                        postcode=postcode
-                    )
-                    df = convert_regional_intensity_to_df(response)
-                    # take first day of 30 minute forecast values
-                    df_f = (
-                        df[["from", "to", "intensity_forecast"]]
-                        .drop_duplicates()
-                        .sort_values(by="from", ascending=False)
-                        .head(48)
-                    )
-                    regional_mean_intensity_cache[region] = df_f[
-                        "intensity_forecast"
-                    ].mean()
+with col2:
+    # determine lowest intensity charging locations for next 24 hour period
+    nearest = ev_locations.nsmallest(100, "distance_km")
+    regional_mean_intensity_cache = {}
+    postcode_region_mapping = {}
+    for i, row in nearest.iterrows():
+        if row["postcode"]:
+            postcode_trunc = row["postcode"].strip().split(" ")[0].strip()
+            region = fetch_region(postcode=partial_postcode)
+            postcode_region_mapping[row["postcode"]] = region
+            if region not in regional_mean_intensity_cache:
+                response = fetch_forecasted_48hr_regional_intensity(postcode=postcode)
+                df = convert_regional_intensity_to_df(response)
+                # take first day of 30 minute forecast values
+                df_f = (
+                    df[["from", "to", "intensity_forecast"]]
+                    .drop_duplicates()
+                    .sort_values(by="from", ascending=False)
+                    .head(48)
+                )
+                regional_mean_intensity_cache[region] = df_f[
+                    "intensity_forecast"
+                ].mean()
 
-        nearest["region"] = nearest["postcode"].map(postcode_region_mapping)
-        nearest["mean_24hr_intensity"] = nearest["region"].map(
-            regional_mean_intensity_cache
-        )
-        nearest = nearest.sort_values(
-            ["mean_24hr_intensity", "distance_km"], ascending=True
-        ).head(3)
+    nearest["region"] = nearest["postcode"].map(postcode_region_mapping)
+    nearest["mean_24hr_intensity"] = nearest["region"].map(
+        regional_mean_intensity_cache
+    )
+    nearest = nearest.sort_values(
+        ["mean_24hr_intensity", "distance_km"], ascending=True
+    ).head(3)
 
-        st.subheader("Optimal charging locations")
-        st.dataframe(
-            nearest[
-                [
-                    "postcode",
-                    "operator_name",
-                    "distance_km",
-                    "mean_24hr_intensity",
-                ]
+    st.subheader("Optimal charging locations")
+    st.dataframe(
+        nearest[
+            [
+                "postcode",
+                "operator_name",
+                "distance_km",
+                "mean_24hr_intensity",
             ]
-            .rename(
-                columns={
-                    "postcode": "Postcode",
-                    "operator_name": "Operator Name",
-                    "mean_24hr_intensity": "Average 24hr intensity",
-                    "distance_km": "Distance (km from depot)",
-                }
-            )
-            .reset_index()
+        ]
+        .rename(
+            columns={
+                "postcode": "Postcode",
+                "operator_name": "Operator Name",
+                "mean_24hr_intensity": "Average 24hr intensity",
+                "distance_km": "Distance (km from depot)",
+            }
         )
+        .set_axis(range(1, len(nearest) + 1))
+    )
