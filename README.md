@@ -1,2 +1,2 @@
 # charge-cast
-Terra.do Final Project
+Final project for Terra.do Software for Climate course
