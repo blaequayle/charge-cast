@@ -1,4 +1,3 @@
-import json
 import os
 import sys
 from urllib.parse import unquote_plus
@@ -13,11 +12,11 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.append(ROOT_DIR)
 
 from dataloader import (
+    fetch_forecasted_48hr_regional_intensity,
     fetch_lat_long_from_postcode,
     fetch_region,
-    fetch_forecasted_48hr_regional_intensity,
 )
-from utils import truncate_postcode, haversine, convert_regional_intensity_to_df
+from utils import convert_regional_intensity_to_df, haversine, truncate_postcode
 
 st.set_page_config(layout="wide")
 
